@@ -27,7 +27,7 @@ These "marker" columns make each flow send its e-mails once, without the "Get ch
 | # | Flow | Trigger | E-mails |
 |---|---|---|---|
 | 1 | Request submitted | `Status = Processing`, first time | administrators, requestor |
-| 2 | Status changed | Approved / Rejected / Pending / Published (archive-only and partially approved are variants of Approved) | requestor, assignee, reviewer, contacts |
+| 2 | Status changed | Approved / Rejected / Pending (since 1.1.0.8) | requestor, assignee, co-assignee (if any), support mailbox; the Official DG/Agency and Contractor contacts are not notified |
 | 3 | Resubmitted | `Processing` again after a review | assignee (administrators if none), requestor |
 | 4 | Assignment | `Assignee` / `CoAssignee` changed | new and previous (co-)assignee, requestor |
 | 5 | Second approval (optional) | Approved + `ArchivedOnly` | Approvals request to the other administrators, then confirmed / challenged e-mail. Needs the **Approvals** connection |

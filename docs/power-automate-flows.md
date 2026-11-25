@@ -443,7 +443,7 @@ for @{days} days and is not reviewed yet.</p>
 | # | Flow | Trigger | Main e-mails |
 |---|---|---|---|
 | 1 | Request submitted | item changed → `Status = Processing` (first time) | 1A administrators, 1B requestor |
-| 2 | Status changed | item changed → Approved / Rejected / Pending / Published | 2A to 2F to the requestor (+ Cc assignee, contacts) |
+| 2 | Status changed | item changed → Approved / Rejected / Pending | to the requestor, assignee, co-assignee (if any) and support mailbox; contacts not notified |
 | 3 | Resubmitted | `Status = Processing` after a review | 3A assignee, 3B requestor |
 | 4 | Assignment | `Assignee` / `CoAssignee` changed | 4A to 4E |
 | 5 | Second approval (optional) | Approved (rule of your choice) | approval + 5A / 5B |
