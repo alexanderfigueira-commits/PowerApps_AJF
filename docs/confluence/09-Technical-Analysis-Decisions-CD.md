@@ -77,7 +77,142 @@
 | TD-29 | Testing | **Every release is tested against a written test plan;** every fix gets a retest case. | Nothing is left unchecked. | Release untested changes. |
 | TD-30 | Performance | **Delegable filters, data loaded per screen, indexed SharePoint columns** (Status, RequestNumber, ParentRequest, ReadOn). | The app stays fast as the lists grow. | Load whole lists without filters. |
 
-## 9. How to change a decision
+## 9. Examples in code
+
+The examples below come from the app (Power Fx formulas, version FINAL240) and from the e-mail flows, shortened for reading (some variable and column names simplified). They show how each decision is applied. Lines starting with `//` are comments.
+
+### 9.1 Unique request number (TD-07)
+
+When a new request is saved, the app builds the number from the year and the next sequence number:
+
+```
+RequestNumber: Right(Text(Year(Today())), 2) & "-" & Text(varNextReqSeq, "0000")
+// 2026, sequence 6  ->  "26-0006"
+```
+
+### 9.2 Request and archives linked by the request number (TD-06)
+
+The archives of a request are found by a simple text filter, which SharePoint can run on the server for large lists:
+
+```
+Filter('AV-CD-Mediafiles', ParentRequest = varCurrentRequest.RequestNumber)
+```
+
+### 9.3 Edit locks by status and role (TD-04)
+
+One variable decides whether the screens are editable. Every field uses it:
+
+```
+Set(varRequestorLocked,
+    varViewOnly Or With(
+        { st: Coalesce(varCurrentRequest.Status.Value, "Draft"),
+          mine: Lower(varCurrentRequest.'Created By'.Email) = Lower(User().Email) },
+        If(varUserRole = "ADMINISTRATOR",
+            // an administrator who is not the creator only views
+            Not(mine And st in ["Draft", "Processing", "Rejected"]),
+            // a requester edits Draft and Pending requests only
+            Not(st in ["Draft", "Pending"]))));
+
+// on each field:
+DisplayMode: If(varRequestorLocked, DisplayMode.View, DisplayMode.Edit)
+```
+
+### 9.4 DG / Agency pre-filled from the department (TD-12)
+
+The department `COMM.A.4.007` gives `COMM`; the app picks the DG that starts with it, else the one that starts with the first 3 characters, else nothing:
+
+```
+Set(varUserDG,
+    With({ dep: Trim(varUserDept), dgList: Choices('AV-CD-Requests'.DG) },
+        With({ k: Left(dep, Find(".", dep & ".") - 1) },      // "COMM"
+            Coalesce(
+                If(Len(k) >= 2, LookUp(dgList, StartsWith(Value, k)).Value),
+                If(Len(dep) >= 3, LookUp(dgList, StartsWith(Value, Left(dep, 3))).Value),
+                ""))))
+```
+
+### 9.5 Contact pre-selected by account type (TD-12)
+
+```
+Set(varMeIsExt,
+    "ext.ec.europa.eu" in Lower(User().Email)
+    Or "-EXT)" in Upper(User().FullName));
+// varMeIsExt = true  -> the user goes to Contact (Contractor)
+// varMeIsExt = false -> the user goes to Contact (Official DG/Agency)
+```
+
+### 9.6 Business rules checked in the app: the Validations tab (TD-08, TD-11)
+
+Each check is one row with a result and a note that tells the user how to fix it. *Save Media* is enabled only when every row passes:
+
+```
+{ Check: "Thumbnail time is hh:mm:ss (Video, optional)",
+  Pass:  varChildMediaType <> "Video"
+         Or IsBlank(Trim(varChildThumbnail))
+         Or IsMatch(Trim(varChildThumbnail), "^\d{2}:[0-5]\d:[0-5]\d$"),
+  Note:  "Type the thumbnail time as hh:mm:ss (e.g. 00:01:23) on the Metadata tab, or leave it empty." }
+
+// Save Media button:
+DisplayMode: If(CountRows(Filter(colValidations, Not(Pass))) = 0, DisplayMode.Edit, DisplayMode.Disabled)
+```
+
+### 9.7 Legal documents only when the case needs them (TD-16, TD-17)
+
+```
+// documents are needed for Case 1, or for Cases 2-5 when their signed document is ticked
+NEEDS_DOCS =
+    Left(varChildContractCase, 6) = "Case 1"
+    Or (varDocFramework And Left(varChildContractCase, 6) <> "Case 6");
+
+{ Check: "Legal annexes and supporting documents attached",
+  Pass:  Not(NEEDS_DOCS) Or varDocsViaFTP Or CountRows(colLegalAttachments) > 0 }
+```
+
+### 9.8 Text limits shown and enforced (TD-09)
+
+```
+RS_Description.MaxLength: 500
+RS_LblDescription.Text:   "Request description" &
+                          If(Len(RS_Description.Text) >= 400, " (" & Len(RS_Description.Text) & " / 500)", "")
+// at 432 characters the label reads: Request description (432 / 500)
+```
+
+### 9.9 New messages flagged (TD-22)
+
+A request shows a red notes icon when the other side wrote messages nobody has read yet:
+
+```
+CountRows(Filter(colNotesAll,
+    ParentRequest = ThisItem.RequestNumber
+    And IsBlank(ReadOn)                                        // not read yet
+    And Lower(AuthorEmail) <> Lower(User().Email)              // not my own message
+    And AuthorRole.Value = If(varUserRole = "ADMINISTRATOR", "Requestor", "Administrator")))
+
+// notes icon colour:
+Color: If(<count above> > 0, RGBA(192, 57, 43, 1), <normal colour>)
+```
+
+### 9.10 E-mail sent once per status change (TD-23)
+
+The flow runs on every change of a request, but sends the e-mail only when the status is new. Afterwards it writes the status into a marker column:
+
+```
+// Power Automate trigger condition (flow 1, request submitted)
+@and(
+    equals(triggerOutputs()?['body/Status/Value'], 'Processing'),
+    not(equals(coalesce(triggerOutputs()?['body/LastNotifiedStatus'], ''), 'Processing'))
+)
+// after sending: LastNotifiedStatus = 'Processing'  -> a second save sends nothing
+```
+
+### 9.11 PDF file name with the request date (TD-26)
+
+```
+Text(varPrintRequest.Created, "yyyymmdd") & Mid(varPrintRequest.RequestNumber, 3) & "_" & varPrintType & ".pdf"
+// request 26-0006 created on 18 Nov 2026, Photo  ->  "20261118-0006_Photo.pdf"
+```
+
+## 10. How to change a decision
 
 1. Write the need and the reason on **03.2 Open questions and decisions log**.
 2. The product owner approves or rejects it.
