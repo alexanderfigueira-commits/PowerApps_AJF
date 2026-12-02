@@ -66,7 +66,7 @@ The request lifecycle and how a request moves through the system.
 | 5 | Administrator | Reviews, writes in the Message Center | The other side sees the new message flagged; reminders after 7 days |
 | 6 | Administrator | Ticks the ready media files and decides inside the request: **Approved**, **Pending** or **Rejected** (message required for Pending / Rejected) | Partially approved when only some files are ticked; e-mail to the requester |
 | 7 | Requester | If Pending: edits and resubmits | Back to Processing |
-| 8 | Administrator | Adds the Beluga reference; publishes, or keeps as Archive only | Status **Published** |
+| 8 | Administrator | Adds the Beluga reference; the material is published on the AV Portal, or kept as Archive only | The in-app Publish button is hidden today: how **Published** is recorded is an open question |
 | 9 | Requester or administrator | Exports the request | PDF saved in SharePoint, named `<request date yyyymmdd>-<number>_<Type>.pdf` |
 
 **Notifications (Power Automate):** submitted, status changed, resubmitted, assignment, new message, unread messages (daily), overdue reminders (Processing or Pending for 7+ days). During the DG test phase, e-mails go only to the requester and the Central Deposit team; the Official and Contractor contacts are not notified yet.

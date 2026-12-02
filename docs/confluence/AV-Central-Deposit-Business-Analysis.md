@@ -157,7 +157,7 @@ Pain points: see section 2.
 | 6 | Administrator | Assigns, reviews, writes in the Message Center | New messages flagged to the other side; reminders after 7 days |
 | 7 | Administrator | Ticks the ready media files and decides: Approved, Pending or Rejected (message required for Pending / Rejected) | Partially approved when only some files are ticked; e-mail to the requester |
 | 8 | Requester | If Pending: edits and resubmits | Back to Processing; e-mails |
-| 9 | Administrator | Records the Beluga reference; publishes, or keeps as Archive only | Status Published |
+| 9 | Administrator | Records the Beluga reference; the material is published on the AV Portal, or kept as Archive only | The in-app Publish button is hidden in FINAL240; how Published is recorded is open (OQ-16) |
 | 10 | Anyone with access | Exports the request as PDF | Saved in the `AV-CD-Exports` library, download link shown |
 
 ### 8.2 Request status model
@@ -171,7 +171,7 @@ Pain points: see section 2.
 | Processing | Rejected | Administrator rejects | Flow 2 |
 | Pending | Processing | Requester resubmits | Flow 3 |
 | Rejected | Processing | [allowed? OQ-04] | – |
-| Approved | Published | Administrator publishes | – |
+| Approved | Published | [open: the Publish button is hidden in FINAL240, OQ-16] | – |
 
 Archive only is a flag on an approved request: kept, not published.
 
@@ -228,7 +228,7 @@ Priority: M = must, S = should, C = could. Status: **Built**, **Partly** (gap st
 | REV-01 | Approval on demand: Approved, Pending, Rejected from the request details; a message is required for Pending and Rejected and is stored in the Message Center. | M | Built |
 | REV-02 | APPROVED tick per media file, enabled only when the file is ready; Partially approved when only some files are ticked. | S | Built |
 | REV-03 | Assignee and co-assignee per request. | M | Built |
-| REV-04 | Publish an approved request; Archive only kept unpublished. | M | Built |
+| REV-04 | Publish an approved request; Archive only kept unpublished. | M | Partly (Archive only built; the Publish button is hidden, OQ-16) |
 | REV-05 | Time in the current status shown per request in Request Management; amber after 7 days in Processing or Pending. | S | Built |
 
 ### 9.5 Message Center
@@ -355,7 +355,7 @@ Connectors: SharePoint, Office 365 Users, Office 365 Outlook (shared mailbox as 
 | Screen | Purpose |
 |---|---|
 | RequestManagementScreen | List of requests with filters (status, type, dates, Beluga, DG); clock and notes icons |
-| RequesDetailScreen | One request: data, contacts, media list with APPROVED ticks, Message Center, decision bar, Submit / Resubmit, Publish |
+| RequesDetailScreen | One request: data, contacts, media list with APPROVED ticks, Message Center, decision bar, Submit / Resubmit |
 | ChildInfoScreen | Media file, Info tab (title, description, type fields, copy from previous, Beluga reference) |
 | ChildMetaScreen | Media file, Metadata tab (dates, place, producer, season / episode, thumbnail) |
 | ChildLegalScreen | Media file, Legal & Docs tab (contract case, declarations, attachments, FTP) |
@@ -490,6 +490,8 @@ Each release is a new app version (FINALnnn); earlier versions are kept for roll
 | OQ-13 | Keep the request number `YY-NNNN`, or add the date? | Product owner | Open (unchanged today) |
 | OQ-14 | Which DGs test now, and when is the wider rollout? | Product owner | Open |
 | OQ-15 | Priority of NR-A (form upload) and NR-B (attachment rules) | Product owner | Open |
+| OQ-16 | How is Published recorded (the in-app Publish button is hidden), and is the Approved status kept? | Product owner, Central Deposit team | Open |
+| OQ-17 | Contract reference number (Cases 1-3): add the column or drop the requirement? | Central Deposit team | Open |
 | D-01 | Publication end date optional for all types | Central Deposit team | **Decided** (FINAL238) |
 | D-02 | Producer (DG/Agency) as free text for Video and Podcast | Central Deposit team | **Decided** (FINAL239) |
 | D-03 | Contacts pre-selected by account type | Central Deposit team | **Decided** (FINAL238) |
