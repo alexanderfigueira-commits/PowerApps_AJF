@@ -79,28 +79,35 @@
 
 ## 9. Examples in code
 
-The examples below come from the app (Power Fx formulas, version FINAL240) and from the e-mail flows, shortened for reading (some variable and column names simplified). They show how each decision is applied. Lines starting with `//` are comments.
+One example for every decision, in the same order as the tables above. The examples come from the app (Power Fx formulas, version FINAL240), the e-mail flows and the delivery scripts, shortened for reading (some names simplified). Lines starting with `//` or `#` are comments.
 
-### 9.1 Unique request number (TD-07)
+### 9.1 Platform and access
 
-When a new request is saved, the app builds the number from the year and the next sequence number:
-
-```
-RequestNumber: Right(Text(Year(Today())), 2) & "-" & Text(varNextReqSeq, "0000")
-// 2026, sequence 6  ->  "26-0006"
-```
-
-### 9.2 Request and archives linked by the request number (TD-06)
-
-The archives of a request are found by a simple text filter, which SharePoint can run on the server for large lists:
+**TD-01 Power Apps + SharePoint + Power Automate.** The app writes straight into a SharePoint list; no other database:
 
 ```
-Filter('AV-CD-Mediafiles', ParentRequest = varCurrentRequest.RequestNumber)
+Patch('AV-CD-Requests', Defaults('AV-CD-Requests'),
+    { RequestTitle: RS_Title.Text, Description: RS_Description.Text, Status: {Value: "Draft"} })
 ```
 
-### 9.3 Edit locks by status and role (TD-04)
+**TD-02 Microsoft 365 sign-in.** The app never asks for a password; it reads who is signed in:
 
-One variable decides whether the screens are editable. Every field uses it:
+```
+User().Email                              // e.g. firstname.lastname@ec.europa.eu
+Office365Users.MyProfile().Department     // e.g. COMM.A.4.007
+```
+
+**TD-03 Roles in a SharePoint list.** Anyone not in the list is a requester:
+
+```
+Set(varUserRole,
+    Coalesce(LookUp('AV-CD-RolesPermissionsList', UserEmail.Email = User().Email, Role.Value), "REQUESTOR"));
+
+// the Review button is shown to administrators only
+NavBtnReview.Visible: varUserRole = "ADMINISTRATOR"
+```
+
+**TD-04 Edit locks by status and role.** One variable decides whether the screens are editable; every field uses it:
 
 ```
 Set(varRequestorLocked,
@@ -108,108 +115,243 @@ Set(varRequestorLocked,
         { st: Coalesce(varCurrentRequest.Status.Value, "Draft"),
           mine: Lower(varCurrentRequest.'Created By'.Email) = Lower(User().Email) },
         If(varUserRole = "ADMINISTRATOR",
-            // an administrator who is not the creator only views
-            Not(mine And st in ["Draft", "Processing", "Rejected"]),
-            // a requester edits Draft and Pending requests only
-            Not(st in ["Draft", "Pending"]))));
+            Not(mine And st in ["Draft", "Processing", "Rejected"]),   // other administrators only view
+            Not(st in ["Draft", "Pending"]))));                         // requesters edit Draft and Pending only
 
 // on each field:
 DisplayMode: If(varRequestorLocked, DisplayMode.View, DisplayMode.Edit)
 ```
 
-### 9.4 DG / Agency pre-filled from the department (TD-12)
+### 9.2 Data
 
-The department `COMM.A.4.007` gives `COMM`; the app picks the DG that starts with it, else the one that starts with the first 3 characters, else nothing:
-
-```
-Set(varUserDG,
-    With({ dep: Trim(varUserDept), dgList: Choices('AV-CD-Requests'.DG) },
-        With({ k: Left(dep, Find(".", dep & ".") - 1) },      // "COMM"
-            Coalesce(
-                If(Len(k) >= 2, LookUp(dgList, StartsWith(Value, k)).Value),
-                If(Len(dep) >= 3, LookUp(dgList, StartsWith(Value, Left(dep, 3))).Value),
-                ""))))
-```
-
-### 9.5 Contact pre-selected by account type (TD-12)
+**TD-05 Four lists and one library.** Each screen loads only the list it needs:
 
 ```
-Set(varMeIsExt,
-    "ext.ec.europa.eu" in Lower(User().Email)
-    Or "-EXT)" in Upper(User().FullName));
-// varMeIsExt = true  -> the user goes to Contact (Contractor)
-// varMeIsExt = false -> the user goes to Contact (Official DG/Agency)
+ClearCollect(colNotesAll, Sort('AV-CD-Notes', ID, SortOrder.Descending));   // messages
+ClearCollect(colPrintExports, Sort('AV-CD-Exports', Modified, SortOrder.Descending));   // PDF library
 ```
 
-### 9.6 Business rules checked in the app: the Validations tab (TD-08, TD-11)
-
-Each check is one row with a result and a note that tells the user how to fix it. *Save Media* is enabled only when every row passes:
+**TD-06 Linked by the request number.** A simple text filter, which SharePoint runs on the server:
 
 ```
-{ Check: "Thumbnail time is hh:mm:ss (Video, optional)",
-  Pass:  varChildMediaType <> "Video"
-         Or IsBlank(Trim(varChildThumbnail))
-         Or IsMatch(Trim(varChildThumbnail), "^\d{2}:[0-5]\d:[0-5]\d$"),
-  Note:  "Type the thumbnail time as hh:mm:ss (e.g. 00:01:23) on the Metadata tab, or leave it empty." }
-
-// Save Media button:
-DisplayMode: If(CountRows(Filter(colValidations, Not(Pass))) = 0, DisplayMode.Edit, DisplayMode.Disabled)
+Filter('AV-CD-Mediafiles', ParentRequest = varCurrentRequest.RequestNumber)
 ```
 
-### 9.7 Legal documents only when the case needs them (TD-16, TD-17)
+**TD-07 Request number `YY-NNNN`.**
 
 ```
-// documents are needed for Case 1, or for Cases 2-5 when their signed document is ticked
-NEEDS_DOCS =
-    Left(varChildContractCase, 6) = "Case 1"
-    Or (varDocFramework And Left(varChildContractCase, 6) <> "Case 6");
-
-{ Check: "Legal annexes and supporting documents attached",
-  Pass:  Not(NEEDS_DOCS) Or varDocsViaFTP Or CountRows(colLegalAttachments) > 0 }
+RequestNumber: Right(Text(Year(Today())), 2) & "-" & Text(varNextReqSeq, "0000")
+// 2026, sequence 6  ->  "26-0006";  its archives: "26-0006-01", "26-0006-02"
 ```
 
-### 9.8 Text limits shown and enforced (TD-09)
+**TD-08 Rules checked in the app.** Each check is one row of the Validations tab, with the fix in plain words:
+
+```
+{ Check: "FTP delivery path provided",
+  Pass:  IsMatch(Trim(varChildFTPPath1), "^(ftp|ftps|sftp|https?)://\S+$", MatchOptions.IgnoreCase),
+  Note:  "Paste a valid link in the FTP delivery path on the Info tab." }
+```
+
+**TD-09 Text limits 500 / 255.**
 
 ```
 RS_Description.MaxLength: 500
-RS_LblDescription.Text:   "Request description" &
-                          If(Len(RS_Description.Text) >= 400, " (" & Len(RS_Description.Text) & " / 500)", "")
-// at 432 characters the label reads: Request description (432 / 500)
+RS_LblDescription.Text: "Request description" &
+    If(Len(RS_Description.Text) >= 400, " (" & Len(RS_Description.Text) & " / 500)", "")
+// at 432 characters: "Request description (432 / 500)"
 ```
 
-### 9.9 New messages flagged (TD-22)
+### 9.3 Request and archive form
 
-A request shows a red notes icon when the other side wrote messages nobody has read yet:
+**TD-10 One media type per request.** The type picker locks as soon as the first archive exists:
 
 ```
-CountRows(Filter(colNotesAll,
-    ParentRequest = ThisItem.RequestNumber
-    And IsBlank(ReadOn)                                        // not read yet
-    And Lower(AuthorEmail) <> Lower(User().Email)              // not my own message
+DisplayMode: If(CountRows(colArchives) > 0 Or varRequestorLocked, DisplayMode.View, DisplayMode.Edit)
+```
+
+**TD-11 Four-tab wizard, blocked until valid.** *Save Media* works only when every validation row passes:
+
+```
+CV_BtnSaveArchive.DisplayMode:
+    If(CountRows(Filter(colValidations, Not(Pass))) = 0, DisplayMode.Edit, DisplayMode.Disabled)
+```
+
+**TD-12 Pre-filling.** DG from the department, contact by account type:
+
+```
+// "COMM.A.4.007" -> "COMM" -> the DG that starts with COMM
+Set(varUserDG, With({ k: Left(varUserDept, Find(".", varUserDept & ".") - 1) },
+    Coalesce(LookUp(Choices('AV-CD-Requests'.DG), StartsWith(Value, k)).Value, "")));
+
+// external account -> Contact (Contractor); EC staff -> Contact (Official DG/Agency)
+Set(varMeIsExt, "ext.ec.europa.eu" in Lower(User().Email) Or "-EXT)" in Upper(User().FullName));
+```
+
+**TD-13 Dates with the month name.**
+
+```
+CM_ShootDate.Format: DatePickerFormat.LongAbbreviated        // "Tue, Nov 24, 2026" while editing
+CM_ShootDate_Txt.Text: If(IsBlank(CM_ShootDate.SelectedDate), "Not provided",
+                          Text(CM_ShootDate.SelectedDate, "dd mmm yyyy"))   // "24 Nov 2026" in reading mode
+```
+
+**TD-14 Producer as free text.** Typed text is saved in `ContractingAuthority`; older files fall back to the person column:
+
+```
+CM_Producer.OnChange: Set(varChildProducer, Self.Text); Set(varChildContractingAuthority, Self.Text)
+
+// when an archive is opened:
+Set(varChildProducer, Coalesce(ThisItem.ContractingAuthority, Concat(ThisItem.Producer, DisplayName, ", ")))
+```
+
+**TD-15 Thumbnail time code `hh:mm:ss`.**
+
+```
+CM_Thumbnail.BorderColor: If(Not(IsBlank(varChildThumbnail))
+    And Not(IsMatch(varChildThumbnail, "^\d{2}:[0-5]\d:[0-5]\d$")), Red, Navy)   // "1:23" red, "00:01:23" fine
+
+// saved with the archive:
+Patch('AV-CD-Mediafiles', ..., { ThumbnailTimecode: Trim(varChildThumbnail) })
+```
+
+### 9.4 Legal documents and files
+
+**TD-16 Documents only when the case needs them.**
+
+```
+NEEDS_DOCS = Left(varChildContractCase, 6) = "Case 1"
+             Or (varDocFramework And Left(varChildContractCase, 6) <> "Case 6");
+// Case 1: always;  Cases 2-5: when "Signed ... contract / assignment / licence" is ticked;  Case 6: never
+```
+
+**TD-17 FTP instead of attachments.**
+
+```
+{ Check: "Legal annexes and supporting documents attached",
+  Pass:  Not(NEEDS_DOCS) Or varDocsViaFTP Or CountRows(colLegalAttachments) > 0 }
+
+// reminder row, never blocks:
+If(varDocsViaFTP, Collect(colValidations,
+    { Check: "Shared via FTP: remember to include the full texts / legal documents", Pass: true }))
+```
+
+**TD-18 Presence, not content.** The app counts and types the files; it never opens them:
+
+```
+{ Check: "No SRT files attached (Video - VTT only)",
+  Pass:  CountRows(Filter(colAttachments, EndsWith(Lower(Name), ".srt"))) = 0 }
+```
+
+**TD-19 Media files by FTP.** The app stores the link only (see TD-08); the file itself never passes through the app:
+
+```
+Patch('AV-CD-Mediafiles', ..., { FTPPath: Trim(varChildFTPPath1) })
+```
+
+### 9.5 Review, communication and notifications
+
+**TD-20 Decision inside the request, message mandatory.** Pending and Rejected stay disabled until a message is typed; the message is saved as a note:
+
+```
+BtnPending.DisplayMode:
+    If(varUserRole = "ADMINISTRATOR" And varCurrentRequest.Status.Value = "Processing"
+       And Not(IsBlank(Trim(RS_DecComment.Text))), DisplayMode.Edit, DisplayMode.Disabled)
+
+BtnPending.OnSelect:
+    Patch('AV-CD-Requests', varCurrentRequest, { Status: {Value: "Pending"}, ReviewedDate: Now() });
+    Patch('AV-CD-Notes', Defaults('AV-CD-Notes'),
+        { Title: varCurrentRequest.RequestNumber, NoteText: RS_DecComment.Text, AuthorRole: {Value: "Administrator"} })
+```
+
+**TD-21 Per-archive approval.** Only a complete archive can be ticked:
+
+```
+ChkApproved.DisplayMode: If(ThisItem.Validation = "Ready", DisplayMode.Edit, DisplayMode.Disabled)
+ChkApproved.OnCheck:     Patch('AV-CD-Mediafiles', LookUp('AV-CD-Mediafiles', ID = ThisItem.SPId), { MediaApproved: true })
+// some archives ticked -> request "Partially approved"
+```
+
+**TD-22 Message Center with read receipts and red flags.**
+
+```
+// unread messages from the other side
+CountRows(Filter(colNotesAll, ParentRequest = ThisItem.RequestNumber And IsBlank(ReadOn)
+    And Lower(AuthorEmail) <> Lower(User().Email)
     And AuthorRole.Value = If(varUserRole = "ADMINISTRATOR", "Requestor", "Administrator")))
 
-// notes icon colour:
-Color: If(<count above> > 0, RGBA(192, 57, 43, 1), <normal colour>)
+NT_MessageTimer.Duration: 15000      // refresh every 15 seconds
 ```
 
-### 9.10 E-mail sent once per status change (TD-23)
-
-The flow runs on every change of a request, but sends the e-mail only when the status is new. Afterwards it writes the status into a marker column:
+**TD-23 E-mail sent once per change.** Power Automate trigger condition:
 
 ```
-// Power Automate trigger condition (flow 1, request submitted)
 @and(
     equals(triggerOutputs()?['body/Status/Value'], 'Processing'),
     not(equals(coalesce(triggerOutputs()?['body/LastNotifiedStatus'], ''), 'Processing'))
 )
-// after sending: LastNotifiedStatus = 'Processing'  -> a second save sends nothing
+# after sending: LastNotifiedStatus = 'Processing'  -> saving again sends nothing
 ```
 
-### 9.11 PDF file name with the request date (TD-26)
+**TD-24 Who is notified.** Flow 2 builds its recipients from the request; the Official and Contractor contacts are not in the list:
+
+```
+@union(createArray(Author/Email), createArray(Assignee/Email),
+       createArray(CoAssignee/Email), createArray(variables('SupportMailbox')))
+# never DG_Agency_Contact or Contractor_Contact
+```
+
+**TD-25 Publication outside the app.** The app records the Beluga reference; the Publish button is hidden:
+
+```
+RS_BtnPublish.Visible: false
+CI_BtnBelugaSave.OnSelect: Patch('AV-CD-Mediafiles', LookUp('AV-CD-Mediafiles', ID = id), { BelugaReference: ref })
+```
+
+### 9.6 Reporting
+
+**TD-26 PDF saved in SharePoint with the request date in the name.**
 
 ```
 Text(varPrintRequest.Created, "yyyymmdd") & Mid(varPrintRequest.RequestNumber, 3) & "_" & varPrintType & ".pdf"
-// request 26-0006 created on 18 Nov 2026, Photo  ->  "20261118-0006_Photo.pdf"
+// 26-0006 created on 18 Nov 2026, Photo  ->  "20261118-0006_Photo.pdf"
+AVCD_SavePrintPDF.Run(fileName, PDF(PrintGallery))      // the flow stores it in /AVCDExports and returns the link
+```
+
+**TD-27 Dashboards inside the app.** Average time from creation to decision, in days:
+
+```
+Round(Average(curSet, DateDiff(Created, ReviewedDate, TimeUnit.Hours)) / 24, 1)
+// card visible to administrators only:
+Visible: varUserRole = "ADMINISTRATOR"
+```
+
+### 9.7 Delivery and support
+
+**TD-28 Every change is a new saved version.**
+
+```
+# build the new version from the previous one, then pack and keep it
+python3 tools/feedback/build_FINAL240.py
+python3 tools/pack_final.py msapp-versions/AV-CD-FINAL240-video-thumbnail-timecode.msapp newV102
+git commit -m "FINAL240: optional Thumbnail (00:00:00) time code for Video media files"
+```
+
+**TD-29 Every release tested; every fix retested.** One retest case, as written in the retest plan:
+
+```
+R27 | Video - Thumbnail saved and printed
+  Steps:    Save Media; reopen the media file; Preview Print in both modes
+  Expected: value kept; the PDF shows "Thumbnail 00:01:23"; a video without it shows "Not provided"
+  Result:   Pass / Not OK / Blocked / Not run
+```
+
+**TD-30 Performance.** Filters that SharePoint can run on the server (delegable), on indexed columns:
+
+```
+// good: delegable, runs on the server
+Filter('AV-CD-Requests', Status.Value = "Processing")
+// avoided on large lists: functions SharePoint cannot run, which only see the first rows
+Filter('AV-CD-Requests', "COMM" in Lower(Description))
 ```
 
 ## 10. How to change a decision
