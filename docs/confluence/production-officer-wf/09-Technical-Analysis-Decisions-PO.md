@@ -15,3 +15,6 @@
 | ID | Requirement | Decision | Why | We do not |
 |---|---|---|---|---|
 | TD-01 | TR-1 | [ ] | [ ] | [ ] |
+| TD-02 (proposed) | BR-3, TR-2 | Financial data in a **separate SharePoint list** with unique permissions for the restricted group | Hiding fields on screen does not stop someone reading the list directly | Store the financial columns in the main MR list |
+| TD-03 (proposed) | FR-5 | Difference % is **calculated**, never typed | One source of truth, no typing errors | Let users enter the percentage |
+| TD-04 (proposed) | FR-1, TR-3 | MR number generated from a sequence with a Contract column, so the reset on 1 March 2027 does not clash with old numbers | Unique and traceable per contract | Reuse the SharePoint ID as the MR number |

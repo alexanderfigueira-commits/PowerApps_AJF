@@ -1,60 +1,86 @@
-# Production Officer WF – Business Analysis
+# Production Officer WF (Mermaid) – Business Analysis
 
 | Page property | Value |
 |---|---|
-| Document type | Business analysis (new application, discovery phase) |
-| Status | Discovery: first draft, waiting for client answers |
-| Version | 0.1 |
+| Document type | Business analysis (change requests on the existing Mermaid application) |
+| Status | Draft: first input received (note "Mermaid Statistics & Financial Information requirements"), waiting for client answers |
+| Version | 0.2 |
 | Last updated | 2026-12-07 |
 | Page owner | [name] |
-| Product owner | [name, service, DG] |
-| Approvers | [Product owner] · [Production Officer team lead] · [Power Platform / SharePoint owner] |
+| Product owner | [name, Production Office] |
+| Requested by | Alain [surname, role] (financial monitoring and forecasting) |
+| Approvers | [Product owner] · [Production Office team lead] · [Power Platform / SharePoint owner] |
 | Related pages | Client question list (00) · Process and Workflow (02) · Must Have Requirements (03) · Form Field Specifications (04) · Data Model SharePoint (05) · UX and Wireframes (06) · Technical Analysis Decisions (09) |
 
-> **How to read this page.** It follows the same structure as the AV Central Deposit analysis. Items in **[square brackets]** are facts we do not have yet. Most of them map to a question in the client question list (00). Nothing in brackets is an estimate.
+> **How to read this page.** Same structure as the AV Central Deposit analysis. Items in **[square brackets]** are facts we do not have yet; most map to a question in the client question list (00). Nothing in brackets is an estimate.
+>
+> **Source.** Sections 1 to 4 and the requirements come from the note "Mermaid Statistics & Financial Information requirements". Where the note says "to be assessed", the requirement is marked as such.
 
 ---
 
 ## 1. Executive summary
 
-[Two or three sentences: who asks for what, who handles it, and what the application changes. Fill after the kick-off meeting.]
+**Mermaid** is the application the **Production Office** uses to manage **Mission Requests (MR)**: a mission is booked, a **contractor** sends an offer, the Production Office accepts it and commits the amount against a **basket order** (a budget allocated to the contract).
 
-Working assumption, to be confirmed: **Production Officer WF** is a workflow application where a **requester** asks for an audiovisual production, a **Production Officer** assesses, plans and follows it up, and an **approver** [confirm] validates it before it moves on.
+Today the committed amount is the offer, but the final invoice is often quite different, up or down. Management cannot see the real consumption of the basket order or forecast it.
+
+This work adds to Mermaid, in phases:
+
+1. **New MR numbering** starting at MR-00000 with the new contract on 1 March 2027.
+2. **Financial information** per mission (estimated amount, actual amount, difference %, invoice, Ares reference) and an **Insights** section to monitor and forecast consumption, visible only to a restricted group.
+3. **Mission progress status**: a completion percentage per mission and alerts to the Production Office and the contractor for missing steps.
+4. **Later**: resource allocation based on mission difficulty.
 
 ## 2. Business context and problem statement
 
 | Today | Consequence |
 |---|---|
-| [How requests arrive today: e-mail, Word form, phone, Teams] | [ ] |
-| [Where the status is tracked today: Excel, mailbox, nowhere] | [ ] |
-| [How approvals happen today] | [ ] |
-| [How workload and deadlines are seen today] | [ ] |
+| The amount committed on the basket order is the contractor's initial offer | The committed amount does not reflect what is really spent |
+| The final invoice often differs a lot from the offer (up or down) | No reliable view of how much of the basket order is left |
+| Estimated and actual costs are not recorded per mission in Mermaid [confirm where they live today] | Consumption cannot be monitored or forecast |
+| Nothing tells the contractor or the Production Office that a mission still misses mandatory steps | The financial process gets stuck; follow up is manual |
+| Workload is counted by number of missions, not by difficulty | Resource allocation is not balanced |
 
-**Problem statement.** [One sentence, agreed with the product owner.]
+**Problem statement.** The Production Office needs to see, per mission and per basket order, what was estimated, what was really invoiced and how much budget is left, so it can monitor consumption and forecast the rest of the contract. [Confirm wording with the product owner.]
 
 ## 3. Objectives and success measures
 
 | # | Objective | Measure | Baseline | Target |
 |---|---|---|---|---|
-| O1 | One channel for every request, with a unique number | % of requests received through the app | [ ] | [ ] |
-| O2 | Complete information at the first submission | % of requests handled without a back and forth | [ ] | [ ] |
-| O3 | Faster handling | Days from submission to decision / delivery | [ ] | [ ] |
-| O4 | Clear ownership | % of requests with an assigned Production Officer within [x] days | [ ] | [ ] |
-| O5 | [ ] | [ ] | [ ] | [ ] |
+| O1 | Clean numbering per contract | All MRs under the new contract numbered from MR-00000 | n/a | 100% from 1 March 2027 |
+| O2 | Know the real cost of each mission | % of completed missions with estimated and actual amount filled | [ ] | [ ] |
+| O3 | Monitor and forecast basket order consumption | Insights shows committed, invoiced and remaining amount per basket order | n/a | Available to the restricted group |
+| O4 | Missions are closed on time | % of contractors entering the cost within 2 days after the completion date | [ ] | [ ] |
+| O5 | Fewer missions stuck before invoicing | Missions below 100% completion [x] days after the completion date | [ ] | [ ] |
 
 ## 4. Scope
 
 ### 4.1 In scope
 
-- [ ]
+**Phase 1 (by 1 March 2027)**
+- MR numbering MR-00000, sequential, starting with the new contract (to be assessed).
 
-### 4.2 Out of scope
+**Phase 2: Financial and statistics ("Next Phase")**
+- Cost (numeric) field in each mission booking form.
+- Ares reference and invoice reference per mission.
+- Estimated amount, actual amount, difference % and actual invoice per mission.
+- New **Insights** section for financial information (consumption and forecast against the basket order).
+- Financial information visible **only** to the Production Office team, Spyridon VALSAMIS, Alain and Laura.
 
-- [ ]
+**Phase 2b: Mission progress status (to be assessed, essential once the contractor works in Mermaid)**
+- Completion percentage per MR, growing with each completed step, 100% when the contractor sends the final invoice.
+- Flag or icon in the Production Office default list view.
+- Automatic notification to the contractor on the completion date to enter the estimated mission cost within 2 days.
 
-### 4.3 Later phases
+### 4.2 Already done
+- "All commissioners" option in reporting, delivered as **"College"**.
 
-- [ ]
+### 4.3 Later phases ("Final Phase")
+- Resource allocation based on mission difficulty: a weight (1 to 5) per mission and work type, combined with the number of missions a resource completes in a period (e.g. one month), gives a ranking for allocation.
+
+### 4.4 Out of scope
+- [Integration with the finance system or the basket order system itself, confirm]
+- [Payment of invoices, confirm]
 
 ## 5. Stakeholders
 
@@ -62,12 +88,12 @@ Working assumption, to be confirmed: **Production Officer WF** is a workflow app
 
 | Stakeholder | Role in the process | Interest / need | Influence | Name(s) |
 |---|---|---|---|---|
-| Requester (DG / unit) | Asks for a production | [ ] | [ ] | [ ] |
-| Production Officer | Assesses, plans, follows up | [ ] | High | [ ] |
-| Approver / head of unit | Validates [budget / priority / content] | [ ] | High | [ ] |
-| Contractor / production company | Delivers the production [confirm] | [ ] | [ ] | [ ] |
-| Product owner | Owns the rules and priorities | [ ] | High | [ ] |
-| Power Platform / SharePoint owner | Lists, roles, flows | [ ] | Medium | [ ] |
+| Production Office team | Books missions, accepts offers, commits amounts, follows up | Real cost per mission, budget left, missions with missing steps | High | [ ] |
+| Management (requester of the financial monitoring) | Monitors consumption and forecasts | Accurate consumption and forecast | High | Alain [surname, role] |
+| Financial information viewers | See the financial section | Restricted access | High | Spyridon VALSAMIS, Laura [surname, role] |
+| Contractor | Sends offers, carries out missions, enters estimated cost, sends invoice | Clear reminders of what is missing | Medium | [company] |
+| Mission requesters (Commissioners / cabinets?) [confirm] | Ask for missions | [ ] | [ ] | [ ] |
+| Power Platform / SharePoint owner | Lists, roles, flows | Maintainable solution | Medium | [ ] |
 
 ### 5.2 RACI
 
@@ -80,12 +106,12 @@ Working assumption, to be confirmed: **Production Officer WF** is a workflow app
 
 ## 6. Users, roles and permissions
 
-| Role | What they can do | Source of the role |
+| Role | What they can do | Sees financial information |
 |---|---|---|
-| REQUESTER | [ ] | [ ] |
-| PRODUCTION OFFICER | [ ] | [ ] |
-| APPROVER [confirm] | [ ] | [ ] |
-| ADMINISTRATOR [confirm] | [ ] | [ ] |
+| PRODUCTION OFFICE | Books and manages missions, accepts offers, records costs and invoices | Yes |
+| FINANCE VIEWER (Spyridon VALSAMIS, Alain, Laura) | Sees Insights and the financial fields [can they edit? confirm] | Yes |
+| CONTRACTOR | Enters the estimated mission cost after completion, sends the final invoice [once integrated in Mermaid] | [Own missions only? confirm] |
+| REQUESTER [confirm the role exists in Mermaid] | [ ] | No |
 
 ## 7. As-is process
 
@@ -107,11 +133,17 @@ See child page 05.
 
 | Flow | Trigger | Who receives what | Status |
 |---|---|---|---|
-| [ ] | [ ] | [ ] | To define |
+| Contractor cost reminder | Mission completion date reached and estimated cost empty | Contractor: enter the estimated mission cost within 2 days | Phase 2b, to assess |
+| Overdue cost alert [proposed] | 2 days after completion date, cost still empty | Production Office (and contractor again?) [confirm] | Proposed |
 
 ## 12. Reporting and KPIs
 
-[Which dashboards, for whom, which numbers.]
+Existing reporting: "College" option (all Commissioners) delivered.
+
+New **Insights > Financial** section (restricted group only):
+- per basket order: allocated amount, committed (sum of accepted offers), invoiced (sum of actual amounts), remaining, forecast [method to agree];
+- per mission: estimated, actual, difference %, invoice reference, Ares reference;
+- filters: period, contractor, mission type, Commissioner / College [confirm].
 
 ## 13. Non-functional requirements
 
@@ -129,6 +161,9 @@ Accessibility, data protection (personal data in requests?), retention, language
 
 | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|
+| Financial data seen by people outside the restricted group | Medium | High | Separate list or columns with their own permissions, not only hidden in the app (see TD) |
+| Numbering reset clashes with existing MR numbers | Medium | Medium | Keep the contract in the record and decide the format before 1 March 2027 |
+| Contractor is not in Mermaid yet, so the 2 day cost rule cannot be enforced | High | Medium | Phase 2b depends on contractor integration; manual entry by the Production Office until then |
 | Scope is not clear before the build starts | Medium | High | Answer the client question list and sign off sections 1 to 6 first |
 
 ## 16. Open questions and decisions
@@ -143,5 +178,11 @@ Tracked in child page 00 (client question list). Decisions are copied here once 
 
 | Term | Meaning |
 |---|---|
+| Mermaid | The Production Office application for mission requests |
+| MR | Mission Request, numbered MR-00000 |
+| Basket order | Budget allocated to a contract, against which mission amounts are committed |
+| Offer | The contractor's quote for a mission; today the committed amount |
+| Ares | The Commission document registry; Ares reference of the mission file |
+| College | Reporting option grouping all Commissioners |
 | Production Officer | [Definition agreed with the client] |
 | WF | Workflow |
