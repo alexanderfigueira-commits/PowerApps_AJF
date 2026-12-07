@@ -2,7 +2,8 @@
 
 | Page property | Value |
 |---|---|
-| Document type | Business analysis (change requests on the existing Mermaid application) |
+| Document type | Business analysis: onboarding the contractor into Mermaid |
+| Focus | **Contractor onboarding** (PM direction, 2026-12-07). Numbering, financial Insights and resource weighting are context. |
 | Status | Draft: first input received (note "Mermaid Statistics & Financial Information requirements"), waiting for client answers |
 | Version | 0.2 |
 | Last updated | 2026-12-07 |
@@ -10,7 +11,7 @@
 | Product owner | [name, Production Office] |
 | Requested by | Alain [surname, role] (financial monitoring and forecasting) |
 | Approvers | [Product owner] · [Production Office team lead] · [Power Platform / SharePoint owner] |
-| Related pages | Client question list (00) · Process and Workflow (02) · Must Have Requirements (03) · Form Field Specifications (04) · Data Model SharePoint (05) · UX and Wireframes (06) · Technical Analysis Decisions (09) |
+| Related pages | Client question list (00) · **Contractor Onboarding (01)** · Process and Workflow (02) · Must Have Requirements (03) · Form Field Specifications (04) · Data Model SharePoint (05) · UX and Wireframes (06) · Technical Analysis Decisions (09) |
 
 > **How to read this page.** Same structure as the AV Central Deposit analysis. Items in **[square brackets]** are facts we do not have yet; most map to a question in the client question list (00). Nothing in brackets is an estimate.
 >
@@ -24,11 +25,14 @@
 
 Today the committed amount is the offer, but the final invoice is often quite different, up or down. Management cannot see the real consumption of the basket order or forecast it.
 
-This work adds to Mermaid, in phases:
+**The focus of this analysis is onboarding the contractor into Mermaid.** Today the contractor works outside the app and the Production Office re-types and chases their information. Once onboarded, the contractor will see their own missions, submit offers, enter the estimated mission cost within 2 days of completion (with an automatic reminder), upload the final invoice and see what is still missing through a completion percentage. They must never see the restricted financial information (basket order, budget, Insights).
 
-1. **New MR numbering** starting at MR-00000 with the new contract on 1 March 2027.
-2. **Financial information** per mission (estimated amount, actual amount, difference %, invoice, Ares reference) and an **Insights** section to monitor and forecast consumption, visible only to a restricted group.
-3. **Mission progress status**: a completion percentage per mission and alerts to the Production Office and the contractor for missing steps.
+Details: child page **01 Contractor Onboarding**.
+
+Related changes, kept as context because they shape what the contractor does or must not see:
+1. **New MR numbering** from MR-00000 with the new contract on 1 March 2027.
+2. **Financial information** per mission and an **Insights** section, visible only to a restricted group.
+3. **Mission progress status**: completion % and alerts, described in the note as essential once the contractor is integrated.
 4. **Later**: resource allocation based on mission difficulty.
 
 ## 2. Business context and problem statement
@@ -55,30 +59,29 @@ This work adds to Mermaid, in phases:
 
 ## 4. Scope
 
-### 4.1 In scope
+### 4.1 In scope: contractor onboarding
 
-**Phase 1 (by 1 March 2027)**
-- MR numbering MR-00000, sequential, starting with the new contract (to be assessed).
+- Contractor access to Mermaid: accounts, licences, roles, permissions, offboarding.
+- Contractor view: "My missions", limited to missions assigned to their company.
+- Contractor actions: submit offer, enter estimated mission cost (within 2 days of completion), upload final invoice and reference.
+- Completion % and missing step flags, shown to the contractor and in the Production Office default list view.
+- Notifications to the contractor (new mission, offer accepted or returned, cost due, invoice due).
+- Data level protection so the contractor never sees restricted financial information (BR-3).
+- Pilot, guide and training for the contractor.
 
-**Phase 2: Financial and statistics ("Next Phase")**
-- Cost (numeric) field in each mission booking form.
-- Ares reference and invoice reference per mission.
-- Estimated amount, actual amount, difference % and actual invoice per mission.
-- New **Insights** section for financial information (consumption and forecast against the basket order).
+### 4.2 Context (related changes, analysed only where they touch onboarding)
+
+- MR-00000 numbering from 1 March 2027 (contractor sees the MR number).
+- Cost, Ares reference, invoice reference, estimated vs actual amount, difference %, Insights financial section (restricted group).
 - Financial information visible **only** to the Production Office team, Spyridon VALSAMIS, Alain and Laura.
 
-**Phase 2b: Mission progress status (to be assessed, essential once the contractor works in Mermaid)**
-- Completion percentage per MR, growing with each completed step, 100% when the contractor sends the final invoice.
-- Flag or icon in the Production Office default list view.
-- Automatic notification to the contractor on the completion date to enter the estimated mission cost within 2 days.
-
-### 4.2 Already done
+### 4.3 Already done
 - "All commissioners" option in reporting, delivered as **"College"**.
 
-### 4.3 Later phases ("Final Phase")
+### 4.4 Later phases ("Final Phase")
 - Resource allocation based on mission difficulty: a weight (1 to 5) per mission and work type, combined with the number of missions a resource completes in a period (e.g. one month), gives a ranking for allocation.
 
-### 4.4 Out of scope
+### 4.5 Out of scope
 - [Integration with the finance system or the basket order system itself, confirm]
 - [Payment of invoices, confirm]
 
@@ -91,7 +94,7 @@ This work adds to Mermaid, in phases:
 | Production Office team | Books missions, accepts offers, commits amounts, follows up | Real cost per mission, budget left, missions with missing steps | High | [ ] |
 | Management (requester of the financial monitoring) | Monitors consumption and forecasts | Accurate consumption and forecast | High | Alain [surname, role] |
 | Financial information viewers | See the financial section | Restricted access | High | Spyridon VALSAMIS, Laura [surname, role] |
-| Contractor | Sends offers, carries out missions, enters estimated cost, sends invoice | Clear reminders of what is missing | Medium | [company] |
+| **Contractor (key user of this phase)** | Sends offers, carries out missions, enters estimated cost, sends invoice, all inside Mermaid | Simple access, sees only their missions, clear reminders of what is missing | High for adoption | [company, contact] |
 | Mission requesters (Commissioners / cabinets?) [confirm] | Ask for missions | [ ] | [ ] | [ ] |
 | Power Platform / SharePoint owner | Lists, roles, flows | Maintainable solution | Medium | [ ] |
 
@@ -161,6 +164,8 @@ Accessibility, data protection (personal data in requests?), retention, language
 
 | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|
+| Guest access and licences for the contractor not ready in time | Medium | High | Start the access request early (see 01, section 3.3) |
+| Contractor does not adopt Mermaid | Medium | High | Pilot, one page guide, Mermaid as the only channel |
 | Financial data seen by people outside the restricted group | Medium | High | Separate list or columns with their own permissions, not only hidden in the app (see TD) |
 | Numbering reset clashes with existing MR numbers | Medium | Medium | Keep the contract in the record and decide the format before 1 March 2027 |
 | Contractor is not in Mermaid yet, so the 2 day cost rule cannot be enforced | High | Medium | Phase 2b depends on contractor integration; manual entry by the Production Office until then |

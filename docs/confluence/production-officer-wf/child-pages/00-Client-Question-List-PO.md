@@ -1,8 +1,27 @@
 # Client Question List - PO
 
-> Updated 2026-12-07 with the answers found in the note "Mermaid Statistics & Financial Information requirements". Section G holds the new questions that note raises.
+> Updated 2026-12-07 with the answers found in the note "Mermaid Statistics & Financial Information requirements". Section G holds the new questions that note raises. Section H (contractor onboarding) is the current focus and comes first.
 >
 > Questions for the kick-off with the product owner and the Production Officer team. Each answer feeds a section of the business analysis. Mark the answer, the date and who gave it. Questions marked **(key)** block the start of the design.
+
+## H. Contractor onboarding (focus, ask these first)
+
+| # | Question | Feeds | Answer | Date / by |
+|---|---|---|---|---|
+| H1 | **(key)** Which contractor(s) will be onboarded? One company under the new contract, or several? | 01 §2 | | |
+| H2 | **(key)** How many people at the contractor need access, and with which roles (coordinator, finance, crew)? | 01 §3.1 | | |
+| H3 | **(key)** Do they already have EC external accounts (EU Login), or do we need guest accounts? Who requests them? | 01 §3.3 | | |
+| H4 | Who at the contractor sends offers and who sends invoices? | 01 §3.1 | | |
+| H5 | **(key)** Who pays for and assigns the Power Apps licences for contractor users? | 01 §3.3 | | |
+| H6 | How does the contractor work with the Production Office today (e-mail, phone, shared files)? Can we see an example offer and invoice? | 01 §1 | | |
+| H7 | Exactly which steps will the contractor do in Mermaid, and which stay with the Production Office? | 01 §4 | | |
+| H8 | Can the contractor see the actual amount and difference % of their own missions? | 01 §3.2 | | |
+| H9 | Should the contractor be able to send messages to the Production Office inside the mission? | 01 §3.1 | | |
+| H10 | Does the contractor confirm that a mission is completed, or is the completion date enough? | 01 §4 | | |
+| H11 | Which notifications does the contractor need, and to which mailbox (person or shared)? | 01 §4 | | |
+| H12 | Go-live: together with the new contract on 1 March 2027? Is the contract obliging the contractor to use Mermaid? | 01 §5 | | |
+| H13 | Who supports the contractor when something does not work? | 01 §5 | | |
+| H14 | Can we run a pilot with the contractor on a few missions before go-live? | 01 §5 | | |
 
 ## A. Purpose and context
 

@@ -2,6 +2,21 @@
 
 > The requirements grouped by type, each with its acceptance criteria. Source: note "Mermaid Statistics & Financial Information requirements" (received 2026-12-07). Open questions live in the client question list (00).
 
+## 1.0. Contractor onboarding requirements (focus)
+
+| ID | Category | Requirement | Acceptance criteria | Priority |
+|---|---|---|---|---|
+| CO-1 | Access | Contractor users sign in to Mermaid with an external EC account | A contractor user can open the app with their own account; no shared accounts | Must |
+| CO-2 | Visibility | Contractor sees only missions assigned to their company | Test with a contractor account: no other mission visible, in the app or in SharePoint | Must |
+| CO-3 | Confidentiality | Contractor never sees basket order, budget, forecast, Insights, internal notes or weights | Same test as CO-2 for every restricted field (BR-3) | Must |
+| CO-4 | Offer | Contractor submits the offer (amount + document) in the mission | Production Office sees it and can accept or return it with a message | Must |
+| CO-5 | Cost | Contractor enters the estimated mission cost after the completion date | Field available from the completion date; mandatory to move on | Must |
+| CO-6 | Invoice | Contractor uploads the final invoice and its reference | Mission reaches 100% when the invoice is in | Must |
+| CO-7 | Notifications | Contractor is notified of new missions, accepted or returned offers, cost due (completion date, 2 days to respond), invoice due | E-mail sent at each event to the contractor contact(s) | Must |
+| CO-8 | Progress | Contractor sees completion % and the missing steps of each mission | "My missions" shows % and next action | Should |
+| CO-9 | Offboarding | Access removed when a person leaves or the contract ends | Removed user cannot sign in; periodic access review | Must |
+| CO-10 | Adoption | Short guide and training for the contractor before go-live | Guide published; pilot on [x] missions passed | Should |
+
 ## 1.1. Business requirements
 
 | ID | Category | Requirement | Acceptance criteria | Priority | Phase | Source |
