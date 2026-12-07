@@ -61,6 +61,8 @@
 
 ## 4. The contractor journey per mission
 
+Diagram (FigJam, with the open questions pinned to each step): https://www.figma.com/board/Gl3toWJr62XdvAtDmdSP0I
+
 The step weights are a proposal (question G8).
 
 | Step | What happens | Contractor action in Mermaid | Notification to contractor | Completion % |
