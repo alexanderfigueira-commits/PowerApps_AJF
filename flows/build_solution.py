@@ -12,6 +12,7 @@ ALL = bool(os.environ.get('ALL'))
 SKIP1 = bool(os.environ.get('SKIP1'))      # flow 1 is already imported and tested: leave it out
 ONLY = os.environ.get('ONLY', '')            # e.g. ONLY=678 builds a package with just those flows
 VERSION = ('1.1.0.16' if ONLY else '1.1.0.6' if SKIP1 else '1.1.0.0') if ALL else '1.0.0.3'
+VERSION = os.environ.get('VER', VERSION)   # e.g. VER=1.1.0.17
 CONN_APPR = 'avcd_sharedapprovals_c5d18'
 CONN_OD = 'avcd_sharedonedriveforbusiness_d41f6'
 # stable ids so a re-import updates instead of duplicating
@@ -62,7 +63,7 @@ def flow01():
         'Create_HTML_table': {'type': 'Table', 'runAfter': {'Select_media': ['Succeeded']}, 'inputs': {'from': "@body('Select_media')", 'format': 'HTML'}},
         'Send_e-mail_to_assignee_and_support': {**mail(ASSIGNEE_TO, f"[Central Deposit] New request to review: @{{{RN}}} · @{{{TITLE}}}", BODY_ADMIN), 'runAfter': {'Create_HTML_table': ['Succeeded']}},
         'Send_e-mail_to_requestor': {**mail(f"@{{{T('Author/Email')}}}", f"[Central Deposit] Request @{{{RN}}} submitted", BODY_REQUESTOR), 'runAfter': {'Send_e-mail_to_assignee_and_support': ['Succeeded']}},
-        'Mark_as_notified': {**sp('PatchItem', {'dataset': P('SiteUrl'), 'table': LIST['requests'], 'id': f"@{T('ID')}", 'item/Title': f"@{RN}", 'item/field_5/Value': f"@{STATUS}",
+        'Mark_as_notified': {**sp('PatchItem', {'dataset': P('SiteUrl'), 'table': LIST['requests'], 'id': f"@{T('ID')}", 'item/Title': f"@{RN}", 'item/field_5/Value': f"@{STATUS}", 'item/RequestTitle': f"@{{coalesce({TITLE}, {RN})}}",
                                                'item/SubmissionNotifiedOn': "@utcNow()"}), 'runAfter': {'Send_e-mail_to_requestor': ['Succeeded']}},
     }
     actions = {

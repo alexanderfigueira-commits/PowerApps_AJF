@@ -18,7 +18,9 @@ def terminate(): return {'type': 'Terminate', 'inputs': {'runStatus': 'Cancelled
 def foreach(src, items): return {'type': 'Foreach', 'foreach': src, 'actions': seq(items)}
 def getitems(list_key, flt, top=100): return sp('GetItems', {'dataset': P('SiteUrl'), 'table': LIST[list_key], '$filter': flt, '$top': top})
 def patch_req(id_expr, title_expr, status_expr, extra):
-    p = {'dataset': P('SiteUrl'), 'table': LIST['requests'], 'id': id_expr, 'item/Title': title_expr, 'item/field_5/Value': status_expr}
+    p = {'dataset': P('SiteUrl'), 'table': LIST['requests'], 'id': id_expr, 'item/Title': title_expr, 'item/field_5/Value': status_expr,
+         # RequestTitle is a required column on the list: PatchItem refuses to save without it
+         'item/RequestTitle': "@{coalesce(triggerOutputs()?['body/RequestTitle'], triggerOutputs()?['body/Title'])}"}
     p.update({f'item/{k}': v for k, v in extra.items()})
     return sp('PatchItem', p)
 def scope_wrap(name, main_items, err_flow):
@@ -183,7 +185,7 @@ def flow08():
                 (f'For_each_{n}', foreach(f"@body('Filter_{n}_due')", (pre or []) + [
                     (f'Send_reminder_{n}', mail(to_fn, subject_fn, body_fn)),
                     (f'Mark_reminder_{n}', sp('PatchItem', {'dataset': P('SiteUrl'), 'table': LIST['requests'], 'id': "@items('For_each_" + n + "')?['ID']", 'item/Title': "@items('For_each_" + n + "')?['Title']",
-                                                         'item/field_5/Value': "@items('For_each_" + n + "')?['field_5']?['Value']", 'item/LastReminderOn': '@utcNow()'}))]))]
+                                                         'item/field_5/Value': "@items('For_each_" + n + "')?['field_5']?['Value']", 'item/RequestTitle': "@{coalesce(items('For_each_" + n + "')?['RequestTitle'], items('For_each_" + n + "')?['Title'])}", 'item/LastReminderOn': '@utcNow()'}))]))]
     it = lambda n, f: f"items('For_each_{n}')" + ''.join(f"?['{x}']" for x in f.split('/'))
     link = lambda n: f"{P('AppBaseUrl')}&RequestID=@{{{it(n, 'ID')}}}"
     proc_to = TO_TEAM("coalesce(items('For_each_processing')?['Assignee']?['Email'],'')", "coalesce(items('For_each_processing')?['CoAssignee']?['Email'],'')")
