@@ -3,7 +3,7 @@
 The SharePoint list `SuspensionDates` holds the closure periods of the two request forms:
 
 - **Coverage Request** – coverage in Belgium (app version CR-03)
-- **Mission Request** – missions outside Belgium (app version MR-08)
+- **Mission Request** – missions outside Belgium (app version MR-07)
 
 Each row applies to **one form**, chosen in the column `FormName`. Each app reads only its own rows. To close or reopen a form, edit the list; the apps do not change.
 
@@ -28,7 +28,7 @@ Make sure StartBlockedDate and EndBlockedDate are **Date only**, so that a date 
 | Title | end of the year break 2026 | end of the year break 2026 |
 | Active | Yes | Yes |
 | FormName | Coverage Request | Mission Request |
-| FormClosesAt | **22/12/2026 00:00** | **17/12/2026 00:00** (or empty: 00:00 on StartBlockedDate) |
+| FormClosesAt | **22/12/2026 00:00** | **17/12/2026 08:00** (deadline communicated: 15/12; open on 16/12 and until 08:00 on 17/12) |
 | StartBlockedDate | 24/12/2026 | 17/12/2026 |
 | EndBlockedDate | 03/01/2027 | 03/01/2027 |
 | Message | The Commission will be closed for the end of the year break from 24/12/2026 until 03/01/2027 included. As a result, we will not be able to process any Audiovisual requests for coverage submitted during this period. The last day to submit is by Monday 21 December 2026 | (empty, or your own text) |
@@ -40,7 +40,7 @@ The existing row (17/12/2026 – 03/01/2027) can become the Mission Request row:
 - **Form closed** while `FormClosesAt ≤ now` and `today ≤ EndBlockedDate`. When dates are picked, the Message is shown and **Submit is disabled**.
 - **Dates during the break** (fixed in each app):
   - **Coverage Request (Belgium):** a coverage start date, end date or period touching StartBlockedDate–EndBlockedDate shows a warning and disables Submit.
-  - **Mission Request (outside Belgium):** the same: a mission start date, end date or period touching StartBlockedDate–EndBlockedDate shows a warning and disables Submit. The 5 working days rule also applies.
+  - **Mission Request (outside Belgium):** mission dates are never refused because of a break: missions can be on any date, as long as the 5 working days rule is respected.
 - **Notice rules** are unchanged: Belgium 2 days (Friday after 5 pm and weekends → Tuesday); outside Belgium 5 working days.
 - **On Submit**, the app reads the list again from SharePoint and checks everything again. A period added or changed after the form was opened, or a closing time passed while the app was open, is applied.
 - **Belgium form only:** the Message is also shown when the form opens, from 30 days before FormClosesAt until the end of the break.
@@ -57,7 +57,7 @@ The existing row (17/12/2026 – 03/01/2027) can become the Mission Request row:
 
 | # | Set the row to | Expected |
 |---|---|---|
-| 1 | Normal rows (section 2), today 14/12/2026 | Both forms open. Belgium: coverage on 28/12 refused, on 04/01 accepted. Outside Belgium: mission on 28/12 refused (break 17/12 – 03/01), on 04/01 accepted |
+| 1 | Normal rows (section 2), today 14/12/2026 | Both forms open. Belgium: coverage on 28/12 refused, on 04/01 accepted. Outside Belgium: mission on 28/12 accepted (any date, 5 working days met) |
 | 2 | FormClosesAt = today at a time already passed | That form is closed: Message shown when dates are picked, Submit disabled. **The other form is not affected** |
 | 3 | FormName = the other form | The row no longer affects this form |
 | 4 | Active = No | No closure |
