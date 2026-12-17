@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""AV Service Mission Request: closure period by SUBMISSION date (Closure-Period-Requirements v2).
+- The form closes the day after LastSubmissionDate (fallback: the day before StartBlockedDate) and reopens the day after
+  EndBlockedDate, from the active rows of SuspensionDates. No date is written in the app.
+- The mission dates are no longer compared with the suspension dates (BR6).
+- The 5 working days notice is counted on Monday-Friday (today not counted, the start date counted).
+- Every rule is checked again on Submit (BR8)."""
+import os, re, shutil, sys, json
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+from payaml import App, _block
+from jio import jwrite
+SRC, NEW = os.path.join(HERE, 'src'), os.path.join(HERE, 'new')
+if os.path.exists(NEW): shutil.rmtree(NEW)
+shutil.copytree(SRC, NEW)
+app = App(NEW)
+_r = app.rule
+app.rule = lambda *a: (lambda x: None if x is None else x.replace('\r\n', '\n'))(_r(*a))
+FS, SS = 'FormScreen', 'SuspensionScreen'
+DATE = '"[$-en-GB]dd/mm/yyyy"'
+DAYDATE = '"[$-en-GB]dddd dd/mm/yyyy"'
+
+LOAD = f'''// ---- Closure period (list SuspensionDates): the form is closed by SUBMISSION date, never by mission date ----
+// Deadline = LastSubmissionDate (included), or the day before StartBlockedDate when it is empty; reopens the day after EndBlockedDate
+Set(varMinWorkingDays, 5);
+ClearCollect(
+    colSuspensions,
+    AddColumns(
+        Filter(SuspensionDates, Active),
+        Deadline, Coalesce(LastSubmissionDate, DateAdd(StartBlockedDate, -1, TimeUnit.Days)),
+        ReopenDate, DateAdd(EndBlockedDate, 1, TimeUnit.Days)
+    )
+);
+Set(varClosure, LookUp(colSuspensions, Today() > Deadline && Today() <= EndBlockedDate));
+Set(varIsClosed, !IsBlank(varClosure));
+// earliest mission start date: the 5th working day after today (Monday to Friday; today not counted)
+Set(
+    varEarliestStart,
+    Last(
+        FirstN(
+            Filter(ForAll(Sequence(21), DateAdd(Today(), Value, TimeUnit.Days)), Weekday(Value, StartOfWeek.Monday) <= 5),
+            varMinWorkingDays
+        )
+    ).Value
+);'''
+
+# ------------------------------------------------------------------ FormScreen.OnVisible
+ov = app.rule(FS, None, 'OnVisible')
+i = ov.index('        With(\n            {\n                suspension:') if '        With(\n            {\n                suspension:' in ov else ov.index('With(\n    {\n        suspension:')
+j = ov.index(');', ov.index('8000', i)) + 2
+old_block = ov[i:j]
+assert 'suspension.StartBlockedDate' in old_block and ov[j:].strip() == '', (ov[j:][:200])
+REMIND = f'''
+Set(varNextClosure, LookUp(colSuspensions, Deadline >= Today() && Deadline <= DateAdd(Today(), 14, TimeUnit.Days)));
+If(
+    varIsClosed,
+    // closed today (Navigate is not allowed in OnVisible: the start screen already opens SuspensionScreen; Submit stays disabled)
+    Notify(
+        "Requests are closed for the " & varClosure.Title & ". The last day to submit was " &
+        Text(varClosure.Deadline, {DAYDATE}) & ". The form opens again on " & Text(varClosure.ReopenDate, {DAYDATE}) & ".",
+        NotificationType.Warning,
+        10000
+    ),
+    !IsBlank(varNextClosure),
+    Notify(
+        "Reminder: the last day to submit requests before the " & varNextClosure.Title & " is " &
+        Text(varNextClosure.Deadline, {DAYDATE}) & ".",
+        NotificationType.Information,
+        8000
+    )
+);'''
+app.set(FS, None, 'OnVisible', ov[:i] + LOAD + REMIND + '\n', expect=_r(FS, None, 'OnVisible'))
+
+# ------------------------------------------------------------------ mission date pickers: no suspension check on the mission dates (BR6)
+for p in ('StartDatePicker', 'EndDatePicker'):
+    t = app.rule(FS, p, 'OnChange')
+    assert 'Block the suspension window' in t, p
+    app.set(FS, p, 'OnChange', '', expect=_r(FS, p, 'OnChange'))
+
+# ------------------------------------------------------------------ notice message under the start date (BR5, BR9)
+t = app.rule(FS, 'ErrorMessage20', 'Text')
+assert 'Today()+7' in t
+app.set(FS, 'ErrorMessage20', 'Text', f'''Coalesce(
+    Parent.Error,
+    If(
+        !IsBlank(StartDatePicker.SelectedDate) && StartDatePicker.SelectedDate < varEarliestStart,
+        "This date is too soon. Missions need at least " & varMinWorkingDays & " working days notice. The earliest date you can choose today is " &
+        Text(varEarliestStart, {DATE}) & ". As this is a late request, please send an e-mail to COMM PRODUCTION."
+    )
+)''', expect=_r(FS, 'ErrorMessage20', 'Text'))
+
+# ------------------------------------------------------------------ Submit button
+dm = app.rule(FS, 'Button3', 'DisplayMode')
+assert 'SuspensionDates' in dm
+app.set(FS, 'Button3', 'DisplayMode', '''// disabled while the form is closed (submission date) or the start date gives less than 5 working days notice
+If(
+    varIsClosed ||
+    IsBlank(StartDatePicker.SelectedDate) ||
+    IsBlank(EndDatePicker.SelectedDate) ||
+    StartDatePicker.SelectedDate < varEarliestStart ||
+    EndDatePicker.SelectedDate < StartDatePicker.SelectedDate,
+    DisplayMode.Disabled,
+    DisplayMode.Edit
+)''', expect=_r(FS, 'Button3', 'DisplayMode'))
+
+os_ = app.rule(FS, 'Button3', 'OnSelect')
+assert os_.count('Today()+7') == 5, os_.count('Today()+7')
+body = os_.replace('Today()+7', 'varEarliestStart').strip()
+RECHECK = f'''// recheck at the moment of submission (BR8): the app may have stayed open past the deadline or past midnight
+Set(varClosure, LookUp(colSuspensions, Today() > Deadline && Today() <= EndBlockedDate));
+Set(varIsClosed, !IsBlank(varClosure));
+Set(
+    varEarliestStart,
+    Last(
+        FirstN(
+            Filter(ForAll(Sequence(21), DateAdd(Today(), Value, TimeUnit.Days)), Weekday(Value, StartOfWeek.Monday) <= 5),
+            varMinWorkingDays
+        )
+    ).Value
+);
+If(
+    varIsClosed,
+    Notify("Requests are closed until " & Text(varClosure.ReopenDate, {DATE}) & ".", NotificationType.Error);
+    Navigate(SuspensionScreen, ScreenTransition.None),
+    {body}
+)'''
+app.set(FS, 'Button3', 'OnSelect', RECHECK, expect=_r(FS, 'Button3', 'OnSelect'))
+
+# ------------------------------------------------------------------ SuspensionScreen: message from the list, no dates in the app
+lbl = [c for c in ('Label4_1', 'Label4') if 'Ascension' in (app.rule(SS, c, 'Text') or '')]
+assert len(lbl) == 1, lbl
+app.set(SS, lbl[0], 'Text', f'''If(
+    IsBlank(varClosure),
+    "The online booking form for Mission Coverage Requests is temporarily closed.",
+    "Due to the " & varClosure.Title & ", the online booking form for Mission Coverage Requests is closed. " &
+    "The last day to submit a request was " & Text(varClosure.Deadline, {DAYDATE}) & "." & Char(10) & Char(10) &
+    "The form opens again on " & Text(varClosure.ReopenDate, {DAYDATE}) & "."
+)''', expect=_r(SS, lbl[0], 'Text'))
+app.save()
+
+# SuspensionScreen.OnVisible: empty rule in the JSON, absent from the YAML -> write both by hand
+SS_OV = LOAD + '\n'
+p = app.map[SS]; d = json.load(open(p, encoding='utf-8-sig'))
+r = [x for x in d['TopParent']['Rules'] if x['Property'] == 'OnVisible'][0]
+assert r['InvariantScript'] == ''
+r['InvariantScript'] = SS_OV.replace('\n', '\r\n'); jwrite(d, p)
+yf = os.path.join(NEW, 'Src', f'{SS}.pa.yaml')
+y = open(yf, encoding='utf-8', newline='').read()
+nl = '\r\n' if '\r\n' in y else '\n'
+anchor = '      LoadingSpinnerColor: =RGBA(56, 96, 178, 1)'
+assert y.count(anchor) == 1
+block = '      OnVisible: |-' + nl + nl.join('        ' + ('=' if k == 0 else '') + ln if ln else '' for k, ln in enumerate(SS_OV.rstrip('\n').split('\n')))
+y = y.replace(anchor, anchor + nl + block)
+open(yf, 'w', encoding='utf-8', newline='').write(y)
+
+# App.StartScreen: from the list, no hard-coded dates
+SSCR = '''// the closure page while the form is closed by submission date (list SuspensionDates)
+If(
+    !IsBlank(
+        LookUp(
+            SuspensionDates,
+            Active && Today() > Coalesce(LastSubmissionDate, DateAdd(StartBlockedDate, -1, TimeUnit.Days)) && Today() <= EndBlockedDate
+        )
+    ),
+    SuspensionScreen,
+    FormScreen
+)'''
+p = app.map['App']; d = json.load(open(p, encoding='utf-8-sig'))
+r = [x for x in d['TopParent']['Rules'] if x['Property'] == 'StartScreen'][0]
+assert 'Date(2026, 5, 07)' in r['InvariantScript']
+r['InvariantScript'] = SSCR.replace('\n', '\r\n'); jwrite(d, p)
+yf = os.path.join(NEW, 'Src', 'App.pa.yaml')
+y = open(yf, encoding='utf-8', newline='').read()
+m = re.search(r'    StartScreen: "[^\n]*\n', y); assert m
+nl = '\r\n' if '\r\n' in y else '\n'
+y = y.replace(m.group(0), '    StartScreen: |-' + nl + nl.join('      ' + ('=' if k == 0 else '') + ln for k, ln in enumerate(SSCR.split('\n'))) + nl)
+open(yf, 'w', encoding='utf-8', newline='').write(y)
+print('closure build done')
